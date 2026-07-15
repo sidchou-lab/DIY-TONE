@@ -5,8 +5,6 @@
   D13    : Speaker output
 */
 
-#include <Arduino.h>
-
 const byte speakerPin = 13;
 
 // Button pins (11 buttons)
@@ -37,6 +35,15 @@ const byte numButtons = sizeof(buttonPins);
 // track button press sequance
 byte buttonStack[numButtons] = { 0 };
 
+//// ---- Debounce ---- ////
+const unsigned long debounceDelay = 20;  // milliseconds
+
+bool stableState[numButtons] = { false };
+bool lastReading[numButtons] = { false };
+unsigned long lastDebounceTime[numButtons] = { 0 };
+
+//// ---- Main Code ---- ////
+
 void setup() {
   for (byte i = 0; i < numButtons; i++) {
     pinMode(buttonPins[i], INPUT);  // External pull-down resistor
@@ -47,17 +54,33 @@ void setup() {
 void loop() {
 
   for (byte i = 0; i < numButtons; i++) {
-    if (digitalRead(buttonPins[i]) == HIGH) {
-      // pins high
-      if (!isInStack(buttonPins[i])) {
-        // if was not pressed (not in stack)
-        addToStack(buttonPins[i]);
-        // add to stack
+
+    // Debounce
+    bool reading = digitalRead(buttonPins[i]);
+
+    // Input changed? Start debounce timer.
+    if (reading != lastReading[i]) {
+      lastDebounceTime[i] = millis();
+      lastReading[i] = reading;
+    }
+    // Has it been stable long enough?
+    if ((millis() - lastDebounceTime[i]) > debounceDelay) {
+
+      // Has the stable state actually changed?
+      if (reading != stableState[i]) {
+        stableState[i] = reading;
+      // state changed
+      
+        if (stableState[i]) {
+            addToStack(buttonPins[i]);
+            // add to stack
+          
+        } else {
+          // pins low
+          removeFromStack(buttonPins[i]);
+          // if in stack > remove
+        }
       }
-    } else {
-      // pins low
-      removeFromStack(buttonPins[i]);
-      // if in stack > remove
     }
   }
 
