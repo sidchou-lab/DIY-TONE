@@ -42,8 +42,11 @@ const int notes[] = {
 */
 
 const byte numButtons = sizeof(buttonPins);
-// track button press sequance
-byte buttonStack[numButtons] = { 0 };
+// Stack storing pressed buttons (most recent at index 0)
+byte pinStack[numButtons];
+const byte EMPTY = 255;
+
+byte currentNote = EMPTY;
 
 //// ---- Debounce ---- ////
 const unsigned long debounceDelay = 20;  // milliseconds
@@ -59,9 +62,14 @@ void setup() {
     pinMode(buttonPins[i], INPUT);  // External pull-down resistor
   }
   pinMode(speakerPin, OUTPUT);
+  for (byte i = 0; i < numButtons; i++) {
+    pinStack[i] = EMPTY;  // init pinStacks to 255 (unselected)
+  }
 }
 
 void loop() {
+
+  unsigned long now = millis();
 
   for (byte i = 0; i < numButtons; i++) {
 
@@ -70,11 +78,10 @@ void loop() {
 
     // Input changed? Start debounce timer.
     if (reading != lastReading[i]) {
-      lastDebounceTime[i] = millis();
+      lastDebounceTime[i] = now;
       lastReading[i] = reading;
     }
     // Has it been stable long enough?
-    unsigned long now = millis();
     if ((now - lastDebounceTime[i]) > debounceDelay) {
 
       // Has the stable state actually changed?
@@ -83,14 +90,14 @@ void loop() {
         // state changed
 
         if (stableState[i]) {
-          if (!isInStack(buttonPins[i])) {
-            addToStack(buttonPins[i]);
-          }  
+          if (!isInStack(i)) {
+            addToStack(i);
+          }
           // add to stack
 
         } else {
           // pins low
-          removeFromStack(buttonPins[i]);
+          removeFromStack(i);
           // if in stack > remove
         }
       }
@@ -98,19 +105,23 @@ void loop() {
   }
 
   // play note
-  if (buttonStack[0] == 0) {
+  if (pinStack[0] == EMPTY) {
+    currentNote = EMPTY;
     noTone(speakerPin);
   } else {
-    tone(speakerPin, notes[buttonStack[0] - 2]);
+    if (pinStack[0] != currentNote) {
+      currentNote = pinStack[0];
+      tone(speakerPin, notes[currentNote]);
+    }
   }
 }
 
 bool isInStack(byte num) {
   for (byte i = 0; i < numButtons; i++) {
-    if (buttonStack[i] == num) {
+    if (pinStack[i] == num) {
       return true;
     }
-    if (buttonStack[i] == 0) {
+    if (pinStack[i] == EMPTY) {
       return false;
     }
   }
@@ -118,31 +129,31 @@ bool isInStack(byte num) {
 }
 void addToStack(byte num) {
   for (byte i = numButtons - 1; i > 0; i--) {
-    buttonStack[i] = buttonStack[i - 1];
+    pinStack[i] = pinStack[i - 1];
   }
-  buttonStack[0] = num;
+  pinStack[0] = num;
 }
 void removeFromStack(byte num) {
-  byte pos = 255;
+  byte pos = EMPTY;
 
   // Find the button
   for (byte i = 0; i < numButtons; i++) {
-    if (buttonStack[i] == num) {
+    if (pinStack[i] == num) {
       pos = i;
       break;
     }
   }
 
   // Not found
-  if (pos == 255)
+  if (pos == EMPTY)
     return;
 
   // Shift everything left
   for (byte i = pos; i < numButtons - 1; i++) {
-    buttonStack[i] = buttonStack[i + 1];
-    if (buttonStack[i + 1] == 0) { break; }
+    pinStack[i] = pinStack[i + 1];
+    if (pinStack[i + 1] == EMPTY) { break; }
   }
 
   // Empty last slot
-  buttonStack[numButtons - 1] = 0;
+  pinStack[numButtons - 1] = EMPTY;
 }
