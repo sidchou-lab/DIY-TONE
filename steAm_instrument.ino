@@ -7,13 +7,11 @@
 
 const byte speakerPin = 13;
 
+//// ---- 11 buttons ---- ////
 // Button pins (11 buttons)
 const byte buttonPins[] = {
-  2, 3, 4, 5, 6
-};  //,
-//  7, 8, 9, 10, 11, 12
-//};
-
+  2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12
+};
 
 // Japanese Yo Scale (C)
 const int notes[] = {
@@ -22,15 +20,27 @@ const int notes[] = {
   349,  // F4
   392,  // G4
   440,  // A4
-};
-// 523, // C5
-// 587, // D5
-// 698, // F5
-// 784, // G5
-// 880, // A5
+  523,  // C5
+  587,  // D5
+  698,  // F5
+  784,  // G5
+  880,  // A5
 
-// 1047 // C6
-// };
+  1047  // C6
+};
+
+/*
+//// ---- 11 buttons ---- ////
+const byte buttonPins[] = { 2, 3, 4, 5, 6 };
+const int notes[] = {
+  262,  // C4
+  294,  // D4
+  349,  // F4
+  392,  // G4
+  440,  // A4
+};
+*/
+
 const byte numButtons = sizeof(buttonPins);
 // track button press sequance
 byte buttonStack[numButtons] = { 0 };
@@ -64,17 +74,20 @@ void loop() {
       lastReading[i] = reading;
     }
     // Has it been stable long enough?
-    if ((millis() - lastDebounceTime[i]) > debounceDelay) {
+    unsigned long now = millis();
+    if ((now - lastDebounceTime[i]) > debounceDelay) {
 
       // Has the stable state actually changed?
       if (reading != stableState[i]) {
         stableState[i] = reading;
-      // state changed
-      
+        // state changed
+
         if (stableState[i]) {
+          if (!isInStack(buttonPins[i])) {
             addToStack(buttonPins[i]);
-            // add to stack
-          
+          }  
+          // add to stack
+
         } else {
           // pins low
           removeFromStack(buttonPins[i]);
