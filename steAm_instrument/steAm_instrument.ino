@@ -3,6 +3,7 @@
   Arduino Nano Tone DIY instrument
   D2-D12 : Buttons (external pull-down resistors)
   D13    : Speaker output
+  > last button pressed is played
 */
 
 const byte speakerPin = 13;
@@ -30,7 +31,7 @@ const int notes[] = {
 };
 
 /*
-//// ---- 11 buttons ---- ////
+//// ---- 5 buttons ---- ////
 const byte buttonPins[] = { 2, 3, 4, 5, 6 };
 const int notes[] = {
   262,  // C4
